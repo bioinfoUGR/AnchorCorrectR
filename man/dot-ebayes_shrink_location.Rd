@@ -7,6 +7,11 @@
 .ebayes_shrink_location(gamma_gb, n_anchors_gb, verbose = TRUE)
 }
 \description{
-Empirical Bayes shrinkage for location parameters (gamma)
+Normal-normal EB with prior mean 0. Posterior mean is
+\code{weight_data * gamma}, where
+\code{weight_data = prior_var / (prior_var + sampling_var)}.
+Sampling variance is calibrated as \code{prior_var / n_anchors} so the
+posterior keeps about \code{n/(n+1)} of the raw estimate (more anchors =>
+less shrinkage).
 }
 \keyword{internal}

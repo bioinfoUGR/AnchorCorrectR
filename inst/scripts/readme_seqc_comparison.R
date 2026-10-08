@@ -88,10 +88,6 @@ run_one <- function(scenario) {
     counts_use, batch, sample_id, method = "shift", center = "mean",
     input_type = "counts", ref_batch = "ILLUMINA", verbose = FALSE
   )
-  outs$ridge <- anchor_correct(
-    counts_use, batch, sample_id, method = "ridge",
-    input_type = "counts", ref_batch = "ILLUMINA", verbose = FALSE
-  )
   outs$combat <- anchor_correct(
     counts_use, batch, sample_id, method = "combat",
     input_type = "counts", ref_batch = "ILLUMINA", verbose = FALSE
@@ -116,8 +112,8 @@ run_one <- function(scenario) {
   names(assessments) <- names(outs)
 
   merged <- merge_assessments(
-    assessments$shift, assessments$ridge, assessments$combat, assessments$combatseq,
-    run_names = c("shift", "ridge", "combat", "combatseq")
+    assessments$shift, assessments$combat, assessments$combatseq,
+    run_names = c("shift", "combat", "combatseq")
   )
   write.csv(
     merged$consolidated_table,
@@ -128,10 +124,10 @@ run_one <- function(scenario) {
   # MDS for all methods in balanced; shift+combatseq in imbalance; confounded key methods
   plot_methods <- switch(
     scenario,
-    balanced = c("shift", "ridge", "combat", "combatseq"),
+    balanced = c("shift", "combat", "combatseq"),
     mild = c("shift", "combatseq"),
     strong = c("shift", "combatseq"),
-    confounded = c("shift", "ridge", "combatseq"),
+    confounded = c("shift", "combatseq"),
     names(outs)
   )
   for (m in plot_methods) {
@@ -160,7 +156,7 @@ summary_df$rmse_delta  <- summary_df$rmse_after - summary_df$rmse_before
 summary_df$scenario <- factor(summary_df$scenario, levels = scenarios)
 summary_df$method <- factor(
   summary_df$method,
-  levels = c("shift", "ridge", "combat", "combatseq")
+  levels = c("shift", "combat", "combatseq")
 )
 
 write.csv(summary_df, file.path(out_dir, "summary_metrics.csv"), row.names = FALSE)

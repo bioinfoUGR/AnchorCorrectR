@@ -23,7 +23,6 @@ knitr::opts_chunk$set(
   fig.height = 4,
   dpi = 96
 )
-has_glmnet <- requireNamespace("glmnet", quietly = TRUE)
 has_ggplot2 <- requireNamespace("ggplot2", quietly = TRUE)
 ```
 
@@ -37,8 +36,6 @@ those replicates provide a direct estimate of technical shift.
 gene-expression matrices with:
 
 - **Location shift** (`method = "shift"`): mean- or median-based offsets
-- **Ridge regression** (`method = "ridge"`): regularized batch coefficients
-  fitted on anchors only
 - **Anchor-aware ComBat** (`method = "combat"`): location/scale with empirical
   Bayes shrinkage
 
@@ -144,19 +141,6 @@ dim(out_shift)
 Use `center = "median"` when anchors may be noisy. Optional `ref_batch` leaves
 one platform uncorrected (here Illumina).
 
-```{r ridge, eval=has_glmnet}
-out_ridge <- anchor_correct(
-  counts_use, batch, sample_id,
-  method = "ridge",
-  input_type = "counts", ref_batch = "ILLUMINA",
-  verbose = FALSE
-)
-```
-
-```{r ridge-skip, eval=!has_glmnet, results='asis'}
-cat("_Skipping ridge: install Suggested package `glmnet` to run this chunk._\n")
-```
-
 # Assess and compare methods
 
 `assess_correction()` reports PVCA batch/biology variance, anchor RMSE, kNN
@@ -173,9 +157,6 @@ a_combat <- assess_correction(
   counts_use, out_combat, batch, biology, sample_id,
   input_type = "counts", verbose = FALSE
 )
-```
-
-```{r merge-shift-combat, eval=!has_glmnet}
 merged <- merge_assessments(
   a_shift, a_combat,
   run_names = c("shift", "combat")
@@ -183,19 +164,7 @@ merged <- merge_assessments(
 merged$consolidated_table
 ```
 
-```{r merge-with-ridge, eval=has_glmnet}
-a_ridge <- assess_correction(
-  counts_use, out_ridge, batch, biology, sample_id,
-  input_type = "counts", verbose = FALSE
-)
-merged <- merge_assessments(
-  a_shift, a_ridge, a_combat,
-  run_names = c("shift", "ridge", "combat")
-)
-merged$consolidated_table
-```
-
-On this balanced SEQC subset, all package methods reduce platform variance and
+On this balanced SEQC subset, package methods reduce platform variance and
 roughly halve C/D anchor RMSE while raising biology variance. For imbalance /
 confounding designs and an `sva::ComBat_seq` baseline, see the README.
 

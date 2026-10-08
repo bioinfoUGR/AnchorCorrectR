@@ -42,10 +42,10 @@ detect_input_type <- function(x) {
 }
 
 #' Validate reference batch
-#' 
+#'
 #' Checks that ref_batch exists in the batch factor and issues warnings
 #' about anchor coverage.
-#' 
+#'
 #' @param ref_batch character or NULL
 #' @param batch factor
 #' @param sample_id factor

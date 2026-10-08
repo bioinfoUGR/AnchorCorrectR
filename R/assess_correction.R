@@ -184,8 +184,8 @@ assess_correction <- function(
   rmse_after <- NA_real_
   if (!is.null(sample_id)) {
     if (verbose) message("Computing RMSE for technical replicates (using all samples including replicates)...")
-    rmse_before <- .replicate_rmse(Xb_log, sample_id, batch)  # Use original unfiltered data
-    rmse_after  <- .replicate_rmse(Xa_log, sample_id, batch)  # Use original unfiltered data
+    rmse_before <- .replicate_rmse(Xb_log, sample_id, batch)
+    rmse_after  <- .replicate_rmse(Xa_log, sample_id, batch)
   } else {
     if (verbose) message("Skipping replicate RMSE (sample_id not provided)")
   }

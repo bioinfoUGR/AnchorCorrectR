@@ -2,11 +2,13 @@
 % Please edit documentation in R/correct_combat.R
 \name{.ebayes_shrink_scale}
 \alias{.ebayes_shrink_scale}
-\title{Empirical Bayes shrinkage for scale parameters (delta)}
+\title{Empirical Bayes shrinkage for scale parameters (delta, variance-scale)}
 \usage{
 .ebayes_shrink_scale(delta_gb, n_anchors_gb, verbose = TRUE)
 }
 \description{
-Empirical Bayes shrinkage for scale parameters (delta)
+Shrinks \code{log(delta)} toward the cross-gene prior mean. Posterior mean is
+\code{weight_data * log(delta) + (1 - weight_data) * prior_mean}, with
+sampling variance calibrated as \code{prior_var / n_anchors}.
 }
 \keyword{internal}

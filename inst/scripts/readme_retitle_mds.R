@@ -27,16 +27,15 @@ pick_ab <- function(meta_ab, sample_label, n_ilm, n_solid) {
 
 method_label <- c(
   shift = "shift (mean)",
-  ridge = "ridge",
   combat = "anchor-aware ComBat",
   combatseq = "ComBat_seq (sva)"
 )
 
 # Plots referenced in the cleaned README
 wanted <- list(
-  balanced   = c("shift", "ridge", "combat", "combatseq"),
+  balanced   = c("shift", "combat", "combatseq"),
   strong     = c("shift", "combatseq"),
-  confounded = c("shift", "ridge", "combatseq")
+  confounded = c("shift", "combatseq")
 )
 
 for (scenario in names(wanted)) {

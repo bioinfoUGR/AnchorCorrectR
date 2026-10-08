@@ -13,6 +13,13 @@ detect_input_type(x)
 "counts" or "log"
 }
 \description{
-Detect input type automatically
+Heuristic: non-negative values that are (almost) integers are treated as raw
+counts — including sparse or low-depth data where both max and high quantiles
+can be small. Log-scale matrices are usually continuous on a bounded range;
+those are classified after excluding integer-like count matrices.
+}
+\details{
+If detection is wrong for your data (e.g. expected counts as floats), set
+\code{input_type} explicitly in \code{anchor_correct()} / \code{make_transform_cpm_log1p()}.
 }
 \keyword{internal}

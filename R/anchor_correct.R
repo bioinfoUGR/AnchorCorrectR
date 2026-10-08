@@ -5,7 +5,6 @@
 #'
 #' Methods:
 #' - "shift" (default): replicate-anchored location-shift removal (mean or median).
-#' - "ridge": glmnet ridge on batch dummies.
 #' - "combat": anchor-aware ComBat with empirical Bayes shrinkage.
 #'
 #' All methods process internally on the log scale (log1p-CPM if counts),
@@ -14,12 +13,12 @@
 #' @param x numeric matrix genes x samples (counts or log)
 #' @param batch factor of batch labels (length = ncol(x))
 #' @param sample_id factor of replicate IDs (IDs in >=2 batches act as anchors)
-#' @param method correction method: "shift", "ridge", or "combat"
+#' @param method correction method: "shift" or "combat"
 #' @param input_type "auto","counts","log"
 #' @param ref_batch Optional single batch label to treat as the uncorrected reference.
 #'   When set, offsets are recentered so the reference batch has zero shift.
 #'   The reference batch will remain unchanged after correction.
-#'   Supported for "shift", "ridge", and "combat".
+#'   Supported for "shift" and "combat".
 #'   WARNING: If ref_batch has no anchor samples, corrections may be poorly estimated.
 #' @param clip_counts logical; clip negatives to zero when returning counts
 #' @param round_counts logical; round counts on return
@@ -45,7 +44,7 @@
 #' dim(corrected)
 anchor_correct <- function(
     x, batch, sample_id,
-    method = c("shift", "ridge", "combat"),
+    method = c("shift", "combat"),
     input_type = c("auto", "counts", "log"),
     ref_batch = NULL,
     clip_counts = TRUE,
@@ -99,26 +98,6 @@ anchor_correct <- function(
       verbose = verbose,
       ...
     ))
-  }
-
-  if (method == "ridge") {
-    tf <- make_transform_cpm_log1p(x, input_type = input_type)
-    Xlog <- tf$forward(x)
-
-    fit <- fit_anchor_ridge(
-      Xlog = Xlog, batch = batch, sample_id = sample_id,
-      verbose = verbose, ...
-    )
-    Xc <- apply_correction_ridge(
-      fit = fit, Xlog = Xlog, batch = batch, ref_batch = ref_batch
-    )
-
-    if (tf$input_type == "counts") {
-      out <- tf$inverse_counts_from_log(Xc)
-      out <- .post_counts_guard(out, clip_counts, round_counts)
-      return(out)
-    }
-    return(Xc)
   }
 
   if (method == "combat") {

@@ -71,7 +71,7 @@ ids_ab <- c(pick_ab(ab, "A", 14, 1), pick_ab(ab, "B", 14, 1))
 meta_ab <- ab[ab$ID %in% ids_ab, ]
 stopifnot(nrow(meta_ab) == 30)
 
-methods <- c("shift", "ridge", "combat", "combatseq")
+methods <- c("shift", "combat", "combatseq")
 n_vec <- as.integer(names(anchor_sets))
 
 extract_row <- function(a, n_rep, method, anchors) {
@@ -135,10 +135,6 @@ for (n_rep in n_vec) {
     counts_use, batch, sample_id, method = "shift", center = "mean",
     input_type = "counts", ref_batch = "ILLUMINA", verbose = FALSE
   )
-  outs$ridge <- anchor_correct(
-    counts_use, batch, sample_id, method = "ridge",
-    input_type = "counts", ref_batch = "ILLUMINA", verbose = FALSE
-  )
   outs$combat <- anchor_correct(
     counts_use, batch, sample_id, method = "combat",
     input_type = "counts", ref_batch = "ILLUMINA", verbose = FALSE
@@ -164,7 +160,6 @@ for (n_rep in n_vec) {
   # Individual method MDS with method-specific overall title
   title_map <- c(
     shift = "MDS before vs after — shift (mean)",
-    ridge = "MDS before vs after — ridge",
     combat = "MDS before vs after — anchor-aware ComBat",
     combatseq = "MDS before vs after — ComBat_seq (sva)"
   )
@@ -207,43 +202,6 @@ saveRDS(
     summary = summary_df
   ),
   file.path(out_dir, "analysis_nreplicates_strong.rds")
-)
-
-# Trend plot
-long <- rbind(
-  transform(summary_df, metric = "Batch variance (after)", value = batch_var_after),
-  transform(summary_df, metric = "Biology variance (after)", value = bio_var_after),
-  transform(summary_df, metric = "Anchor RMSE (after)", value = rmse_after)
-)
-long$metric <- factor(
-  long$metric,
-  levels = c("Batch variance (after)", "Biology variance (after)", "Anchor RMSE (after)")
-)
-
-p_trend <- ggplot(long, aes(x = n_replicates, y = value, color = method)) +
-  geom_line(linewidth = 0.8) +
-  geom_point(size = 2) +
-  facet_wrap(~ metric, scales = "free_y", nrow = 1) +
-  scale_x_continuous(breaks = n_vec) +
-  labs(
-    title = "Strong imbalance: effect of number of technical replicates",
-    subtitle = "n = 2 is 1C+1D (not 2C+2D); each IDR is still on both platforms",
-    x = "Number of technical replicates (C+D IDRs)",
-    y = NULL,
-    color = "Method"
-  ) +
-  theme_bw(base_size = 12) +
-  theme(
-    legend.position = "bottom",
-    plot.title = element_text(face = "bold", hjust = 0.5),
-    plot.subtitle = element_text(hjust = 0.5),
-    strip.background = element_rect(fill = "grey92", colour = "grey70"),
-    strip.text = element_text(face = "bold", size = 11)
-  )
-
-ggsave(
-  filename = file.path(out_dir, "nreplicates_strong_trends.png"),
-  plot = p_trend, width = 10, height = 4.2, dpi = 150
 )
 
 # Combined ComBat vs ComBat_seq at n=2 with overall + panel titles

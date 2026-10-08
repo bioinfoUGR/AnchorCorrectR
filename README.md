@@ -5,7 +5,7 @@
 replicates act as **anchors**: the package estimates per-batch shifts from them
 and applies the correction to all samples.
 
-Methods: location shift (mean/median), ridge, and anchor-aware ComBat. Works on
+Methods: location shift (mean/median) and anchor-aware ComBat. Works on
 counts or log-scale matrices, with assessment helpers and **extended utilities
 for QC**. The SEQC example below also benchmarks `sva::ComBat_seq` (external).
 
@@ -26,7 +26,7 @@ remotes::install_github("bioinfoUGR/AnchorCorrectR")
 
 **Imports:** `stats`, `utils`
 
-**Suggested:** `glmnet`, `ggplot2`, `FNN`, `edgeR`, `dplyr`,
+**Suggested:** `ggplot2`, `FNN`, `edgeR`, `dplyr`,
 `tibble`, `tidyr`, `patchwork`, `scales`, `vcfR`, `foreach`, `doParallel`,
 `parallel`, `ShortRead`, `Matrix`, `sva`, `BiocStyle`, `knitr`, `rmarkdown`,
 `testthat`
@@ -36,8 +36,6 @@ if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocMana
 BiocManager::install(c("ShortRead", "edgeR", "sva"))
 ```
 
-
-
 ## Quick start
 
 ```r
@@ -45,14 +43,12 @@ library(anchorCorrectR)
 
 corrected <- anchor_correct(
   x = counts, batch = batch, sample_id = sample_id,
-  method = "shift",   # also "ridge" or "combat" (anchor-aware ComBat)
+  method = "shift",   # or "combat" (anchor-aware ComBat)
   center = "mean",    # or "median" (shift only)
   input_type = "counts"
 )
 # Output is in the same scale as the input (counts or log).
 ```
-
-
 
 ## Example dataset (SEQC / GSE47774)
 
@@ -121,9 +117,6 @@ sample_id <- factor(meta_use$IDR)
 out_shift  <- anchor_correct(counts_use, batch, sample_id, method = "shift",
                              center = "mean", input_type = "counts",
                              ref_batch = "ILLUMINA", verbose = FALSE)
-out_ridge  <- anchor_correct(counts_use, batch, sample_id, method = "ridge",
-                             input_type = "counts", ref_batch = "ILLUMINA",
-                             verbose = FALSE)
 out_combat <- anchor_correct(counts_use, batch, sample_id, method = "combat",
                              input_type = "counts", ref_batch = "ILLUMINA",
                              verbose = FALSE)
@@ -138,16 +131,14 @@ assess <- function(x) assess_correction(
   input_type = "counts", verbose = FALSE
 )
 merged <- merge_assessments(
-  assess(out_shift), assess(out_ridge), assess(out_combat), assess(out_combatseq),
-  run_names = c("shift", "ridge", "combat", "combatseq")  # combat = anchor-aware ComBat
+  assess(out_shift), assess(out_combat), assess(out_combatseq),
+  run_names = c("shift", "combat", "combatseq")  # combat = anchor-aware ComBat
 )
 merged$consolidated_table
 
 plot_mds_before_after(counts_use, out_shift, batch, biology, input_type = "counts",
                       title = "MDS before vs after — shift · balanced")
 ```
-
-
 
 ### Metrics
 
@@ -159,31 +150,25 @@ plot_mds_before_after(counts_use, out_shift, batch, biology, input_type = "count
 | **kNN Jaccard / HVG / ARI** | Structure concordance before vs after                           |
 
 
-
-
 ### Results (with 5 anchors)
 
 `set.seed(123)` → anchors **C9, D12, C8, C11, C4**. Values from `assess_correction()` on log1p-CPM.
 
 
-| Scenario   | Method              | Batch before → after | Biology before → after | RMSE before → after | kNN   | HVG   |
-| ---------- | ------------------- | -------------------- | ---------------------- | ------------------- | ----- | ----- |
-| balanced   | shift               | 0.204 → 0.036        | 0.582 → 0.675          | 0.594 → **0.289**   | 0.818 | 0.944 |
-| balanced   | ridge               | 0.204 → 0.028        | 0.582 → 0.676          | 0.594 → 0.304       | 0.792 | 0.947 |
-| balanced   | anchor-aware ComBat | 0.204 → 0.026        | 0.582 → 0.678          | 0.594 → 0.298       | 0.786 | 0.946 |
-| balanced   | ComBat_seq          | 0.204 → **0.003**    | 0.582 → 0.672          | 0.594 → 0.290       | 0.669 | 0.949 |
-| mild       | shift               | 0.184 → 0.058        | 0.632 → 0.708          | 0.594 → 0.289       | 0.891 | 0.957 |
-| mild       | ridge               | 0.184 → 0.043        | 0.632 → 0.714          | 0.594 → 0.305       | 0.886 | 0.961 |
-| mild       | anchor-aware ComBat | 0.184 → 0.040        | 0.632 → 0.716          | 0.594 → 0.298       | 0.886 | 0.960 |
-| mild       | ComBat_seq          | 0.184 → **0.006**    | 0.632 → 0.690          | 0.594 → **0.286**   | 0.806 | 0.968 |
-| strong     | shift               | 0.102 → 0.048        | 0.721 → **0.752**      | 0.594 → **0.289**   | 0.953 | 0.984 |
-| strong     | ridge               | 0.102 → 0.039        | 0.721 → 0.756          | 0.594 → 0.304       | 0.948 | 0.985 |
-| strong     | anchor-aware ComBat | 0.102 → 0.036        | 0.721 → 0.758          | 0.594 → 0.298       | 0.948 | 0.985 |
-| strong     | ComBat_seq          | 0.102 → **0.010**    | 0.721 → **0.666**      | 0.594 → 0.291       | 0.883 | 0.971 |
-| confounded | shift               | 0.705 → 0.700        | 0.705 → 0.700          | 0.594 → 0.289       | 0.809 | 0.751 |
-| confounded | ridge               | 0.705 → 0.701        | 0.705 → 0.701          | 0.594 → 0.305       | 0.854 | 0.812 |
-| confounded | anchor-aware ComBat | 0.705 → 0.694        | 0.705 → 0.694          | 0.594 → 0.298       | 0.863 | 0.789 |
-| confounded | ComBat_seq          | 0.705 → 0.696        | 0.705 → 0.696          | 0.594 → **0.285**   | 0.837 | 0.764 |
+| Scenario   | Method        | Batch before → after | Biology before → after | RMSE before → after | kNN   | HVG   |
+| ---------- | ------------- | -------------------- | ---------------------- | ------------------- | ----- | ----- |
+| balanced   | shift         | 0.204 → 0.036        | 0.582 → 0.675          | 0.594 → **0.289**   | 0.818 | 0.944 |
+| balanced   | anchor-ComBat | 0.204 → 0.026        | 0.582 → 0.678          | 0.594 → 0.298       | 0.786 | 0.946 |
+| balanced   | ComBat_seq    | 0.204 → **0.003**    | 0.582 → 0.672          | 0.594 → 0.290       | 0.669 | 0.949 |
+| mild       | shift         | 0.184 → 0.058        | 0.632 → 0.708          | 0.594 → 0.289       | 0.891 | 0.957 |
+| mild       | anchor-ComBat | 0.184 → 0.040        | 0.632 → 0.716          | 0.594 → 0.298       | 0.886 | 0.960 |
+| mild       | ComBat_seq    | 0.184 → **0.006**    | 0.632 → 0.690          | 0.594 → **0.286**   | 0.806 | 0.968 |
+| strong     | shift         | 0.102 → 0.048        | 0.721 → **0.752**      | 0.594 → **0.289**   | 0.953 | 0.984 |
+| strong     | anchor-ComBat | 0.102 → 0.036        | 0.721 → 0.758          | 0.594 → 0.298       | 0.948 | 0.985 |
+| strong     | ComBat_seq    | 0.102 → **0.010**    | 0.721 → **0.666**      | 0.594 → 0.291       | 0.883 | 0.971 |
+| confounded | shift         | 0.705 → 0.700        | 0.705 → 0.700          | 0.594 → 0.289       | 0.809 | 0.751 |
+| confounded | anchor-ComBat | 0.705 → 0.694        | 0.705 → 0.694          | 0.594 → 0.298       | 0.863 | 0.789 |
+| confounded | ComBat_seq    | 0.705 → 0.696        | 0.705 → 0.696          | 0.594 → **0.285**   | 0.837 | 0.764 |
 
 
 - **Balanced / mild:** all methods cut batch variance; `ComBat_seq` strongest on batch but lowest kNN Jaccard.
@@ -193,8 +178,6 @@ plot_mds_before_after(counts_use, out_shift, batch, biology, input_type = "count
 ### Balanced graphical example with 5 anchors
 
 ![MDS balanced shift](man/figures/readme/mds_balanced_shift.png)
-
-![MDS balanced ridge](man/figures/readme/mds_balanced_ridge.png)
 
 ![MDS balanced anchor-aware ComBat](man/figures/readme/mds_balanced_combat.png)
 
@@ -225,29 +208,23 @@ keep_idr <- c(c_ids[seq_len(n_c)], d_ids[seq_len(n_d)])  # n=2 -> 1C+1D
 ```
 
 
-| n          | Method              | Batch before → after | Biology before → after | RMSE before → after | kNN   | HVG   |
-| ---------- | ------------------- | -------------------- | ---------------------- | ------------------- | ----- | ----- |
-| 2 (1C+1D)  | shift               | 0.127 → 0.044        | 0.704 → 0.752          | 0.594 → 0.259       | 0.954 | 0.982 |
-| 2 (1C+1D)  | ridge               | 0.127 → 0.109        | 0.704 → 0.715          | 0.594 → 0.544       | 1.000 | 0.997 |
-| 2 (1C+1D)  | anchor-aware ComBat | 0.127 → 0.043        | 0.704 → **0.752**      | 0.594 → 0.306       | 0.966 | 0.983 |
-| 2 (1C+1D)  | ComBat_seq          | 0.127 → **0.003**    | 0.704 → **0.436**      | 0.594 → **0.241**   | 0.850 | 0.952 |
-| 3 (2C+1D)  | shift               | 0.127 → 0.038        | 0.704 → **0.755**      | 0.564 → 0.240       | 0.952 | 0.982 |
-| 3 (2C+1D)  | ridge               | 0.127 → 0.062        | 0.704 → 0.741          | 0.564 → 0.379       | 0.978 | 0.988 |
-| 3 (2C+1D)  | anchor-aware ComBat | 0.127 → 0.039        | 0.704 → 0.754          | 0.564 → 0.264       | 0.966 | 0.984 |
-| 3 (2C+1D)  | ComBat_seq          | 0.127 → **0.010**    | 0.704 → 0.665          | 0.564 → **0.235**   | 0.910 | 0.962 |
-| 5 (3C+2D)  | shift               | 0.127 → 0.042        | 0.704 → 0.753          | 0.625 → **0.304**   | 0.950 | 0.983 |
-| 5 (3C+2D)  | ridge               | 0.127 → 0.037        | 0.704 → 0.755          | 0.625 → 0.332       | 0.952 | 0.983 |
-| 5 (3C+2D)  | anchor-aware ComBat | 0.127 → 0.036        | 0.704 → 0.756          | 0.625 → 0.317       | 0.949 | 0.983 |
-| 5 (3C+2D)  | ComBat_seq          | 0.127 → **0.012**    | 0.704 → 0.674          | 0.625 → 0.311       | 0.903 | 0.969 |
-| 10 (5C+5D) | shift               | 0.127 → 0.030        | 0.704 → 0.758          | 0.576 → 0.306       | 0.949 | 0.983 |
-| 10 (5C+5D) | ridge               | 0.127 → 0.030        | 0.704 → **0.759**      | 0.576 → 0.309       | 0.957 | 0.982 |
-| 10 (5C+5D) | anchor-aware ComBat | 0.127 → 0.030        | 0.704 → 0.759          | 0.576 → 0.307       | 0.957 | 0.983 |
-| 10 (5C+5D) | ComBat_seq          | 0.127 → **0.011**    | 0.704 → 0.660          | 0.576 → 0.309       | 0.910 | 0.968 |
+| n          | Method        | Batch before → after | Biology before → after | RMSE before → after | kNN   | HVG   |
+| ---------- | ------------- | -------------------- | ---------------------- | ------------------- | ----- | ----- |
+| 2 (1C+1D)  | shift         | 0.127 → 0.044        | 0.704 → 0.752          | 0.594 → 0.259       | 0.954 | 0.982 |
+| 2 (1C+1D)  | anchor-ComBat | 0.127 → 0.043        | 0.704 → **0.752**      | 0.594 → 0.306       | 0.966 | 0.983 |
+| 2 (1C+1D)  | ComBat_seq    | 0.127 → **0.003**    | 0.704 → **0.436**      | 0.594 → **0.241**   | 0.850 | 0.952 |
+| 3 (2C+1D)  | shift         | 0.127 → 0.038        | 0.704 → **0.755**      | 0.564 → 0.240       | 0.952 | 0.982 |
+| 3 (2C+1D)  | anchor-ComBat | 0.127 → 0.039        | 0.704 → 0.754          | 0.564 → 0.264       | 0.966 | 0.984 |
+| 3 (2C+1D)  | ComBat_seq    | 0.127 → **0.010**    | 0.704 → 0.665          | 0.564 → **0.235**   | 0.910 | 0.962 |
+| 5 (3C+2D)  | shift         | 0.127 → 0.042        | 0.704 → 0.753          | 0.625 → **0.304**   | 0.950 | 0.983 |
+| 5 (3C+2D)  | anchor-ComBat | 0.127 → 0.036        | 0.704 → 0.756          | 0.625 → 0.317       | 0.949 | 0.983 |
+| 5 (3C+2D)  | ComBat_seq    | 0.127 → **0.012**    | 0.704 → 0.674          | 0.625 → 0.311       | 0.903 | 0.969 |
+| 10 (5C+5D) | shift         | 0.127 → 0.030        | 0.704 → 0.758          | 0.576 → 0.306       | 0.949 | 0.983 |
+| 10 (5C+5D) | anchor-ComBat | 0.127 → 0.030        | 0.704 → 0.759          | 0.576 → 0.307       | 0.957 | 0.983 |
+| 10 (5C+5D) | ComBat_seq    | 0.127 → **0.011**    | 0.704 → 0.660          | 0.576 → 0.309       | 0.910 | 0.968 |
 
 
-![Strong imbalance: effect of number of technical replicates](man/figures/readme/nreplicates_strong_trends.png)
-
-At **n = 2 (1C+1D)** ridge is weak, and `ComBat_seq` collapses biology (0.704 → 0.436); shift / anchor-aware ComBat remain stable. By **n = 10** the three anchor methods converge; however, `ComBat_seq` still appears to overcorrect batch effect at the expense of reducing the confounded biology variance.
+At **n = 2 (1C+1D)** `ComBat_seq` collapses biology (0.704 → 0.436); shift / anchor-aware ComBat remain stable. By **n = 10** the anchor methods converge; however, `ComBat_seq` still appears to overcorrect batch effect at the expense of reducing the confounded biology variance.
 
 **anchor-aware ComBat vs ComBat_seq at n = 2** (overall title + per-panel titles):
 
@@ -259,25 +236,22 @@ All methods work on the log scale internally (log1p-CPM if counts) and return
 data in the input scale. Optional `ref_batch` leaves one batch unchanged.
 
 
-| Method       | Function                                          | Description                                                     |
-| ------------ | ------------------------------------------------- | --------------------------------------------------------------- |
-| `"shift"`    | `correct_shift()`                                 | Location offsets from anchors (`center = "mean"` / `"median"`)  |
-| `"ridge"`    | `fit_anchor_ridge()` / `apply_correction_ridge()` | Ridge on batch dummies, **anchors only**                        |
-| `"combat"`   | `correct_combat_anchor()`                         | **anchor-aware ComBat** (EB shrinkage)                          |
-| *(external)* | `sva::ComBat_seq()`                               | Original ComBat-seq for counts; pass `group` to protect biology |
+| Method       | Function                  | Description                                                     |
+| ------------ | ------------------------- | --------------------------------------------------------------- |
+| `"shift"`    | `correct_shift()`         | Location offsets from anchors (`center = "mean"` / `"median"`)  |
+| `"combat"`   | `correct_combat_anchor()` | **anchor-aware ComBat** (EB shrinkage)                          |
+| *(external)* | `sva::ComBat_seq()`       | Original ComBat-seq for counts; pass `group` to protect biology |
 
 
 
-| Situation                         | Prefer                                                              |
-| --------------------------------- | ------------------------------------------------------------------- |
-| Default / first pass              | **shift** (`mean`)                                                  |
-| Noisy anchors                     | **shift** (`median`)                                                |
-| Few Replicates                    | **shift** or **anchor-aware ComBat** (not ridge / ComBat_seq alone) |
-| Many Replicates (≥5–10)           | **ridge** or **anchor-aware ComBat**                                |
-| Balanced + trusted biology labels | **ComBat_seq** no need of replicates                                |
-| Strong imbalance / confounding    | **anchor methods**                                                  |
-
-
+| Situation                         | Prefer                               |
+| --------------------------------- | ------------------------------------ |
+| Default / first pass              | **shift** (`mean`)                   |
+| Noisy anchors                     | **shift** (`median`)                 |
+| Few Replicates                    | **shift** or **anchor-aware ComBat** |
+| Many Replicates (≥5–10)           | **anchor-aware ComBat**              |
+| Balanced + trusted biology labels | **ComBat_seq** no need of replicates |
+| Strong imbalance / confounding    | **anchor methods**                   |
 
 
 ## Input types
@@ -288,8 +262,6 @@ data in the input scale. Optional `ref_batch` leaves one batch unchanged.
 | `"auto"`     | Heuristic (integer-like → counts; floats often mis-labeled — prefer `"counts"`) |
 | `"counts"`   | Raw / count-like, including decimal expected counts                             |
 | `"log"`      | Already on the scale to correct                                                 |
-
-
 
 
 ## Extended utilities for QC
@@ -413,24 +385,19 @@ generate_bootstrap_fastq(
 )
 ```
 
-
-
 ## API overview
 
 
-| Function                                          | Role                                    |
-| ------------------------------------------------- | --------------------------------------- |
-| `anchor_correct()`                                | Unified entry point                     |
-| `correct_shift()` / `correct_combat_anchor()`     | Shift / anchor-aware ComBat             |
-| `fit_anchor_ridge()` / `apply_correction_ridge()` | Ridge                                   |
-| `assess_correction()` / `merge_assessments()`     | Metrics                                 |
-| `mds_samples()` / `plot_mds_before_after()`       | MDS (`title=` for overall title)        |
-| `detect_outliers_pca_mds()`                       | Extended QC: PCA/MDS outliers           |
-| `detect_sex_mismatch()` / `default_chrY_genes()`  | Extended QC: sex / contamination        |
-| `vcf_compare_fast()`                              | Extended QC: RNA–DNA VCF concordance    |
-| `generate_bootstrap_fastq()`                      | Extended QC: bootstrap FASTQ replicates |
-
-
+| Function                                         | Role                                    |
+| ------------------------------------------------ | --------------------------------------- |
+| `anchor_correct()`                               | Unified entry point                     |
+| `correct_shift()` / `correct_combat_anchor()`    | Shift / anchor-aware ComBat             |
+| `assess_correction()` / `merge_assessments()`    | Metrics                                 |
+| `mds_samples()` / `plot_mds_before_after()`      | MDS (`title=` for overall title)        |
+| `detect_outliers_pca_mds()`                      | Extended QC: PCA/MDS outliers           |
+| `detect_sex_mismatch()` / `default_chrY_genes()` | Extended QC: sex / contamination        |
+| `vcf_compare_fast()`                             | Extended QC: RNA–DNA VCF concordance    |
+| `generate_bootstrap_fastq()`                     | Extended QC: bootstrap FASTQ replicates |
 
 
 ## Requirements
@@ -438,8 +405,6 @@ generate_bootstrap_fastq(
 1. Numeric matrix, **genes × samples**.
 2. `batch` and `sample_id` of length `ncol(x)`.
 3. Some `sample_id` values in **≥ 2 batches** (anchors).
-
-
 
 ## Citation / license
 
