@@ -1,7 +1,7 @@
 Package: anchorCorrectR
 Type: Package
 Title: Anchor-Based Batch Correction for Gene Expression Data
-Version: 1.0.0
+Version: 1.1.0
 Authors@R: c(
     person("María", "Rivas-Torrubia",
            email = "maria.rivas@genyo.es",
@@ -15,10 +15,11 @@ Authors@R: c(
   )
 Description: Performs anchor-based batch correction of gene expression
     matrices when replicate samples are observed across technical batches.
-    Location-shift correction supports mean or median centers, with an
-    additional anchor-aware ComBat method. Correction is computed on the log
-    scale and returned in the same scale as the input, with utilities for
-    assessment and quality control.
+    Location-shift correction supports mean or median centers, with
+    Replicate ComBat (replicate-based empirical Bayes). Correction is computed
+    on the log scale and
+    returned in the same scale as the input, with utilities for assessment
+    and quality control.
 License: GPL-3
 Encoding: UTF-8
 Depends: R (>= 4.3.0)

@@ -36,8 +36,9 @@ those replicates provide a direct estimate of technical shift.
 gene-expression matrices with:
 
 - **Location shift** (`method = "shift"`): mean- or median-based offsets
-- **Anchor-aware ComBat** (`method = "combat"`): location/scale with empirical
-  Bayes shrinkage
+- **Replicate ComBat** (`method = "replicate_combat"`): paired-replicate location
+  (optional scale) with gene-wise empirical Bayes; location-only by default
+  (`mean_only = TRUE`)
 
 This vignette follows the worked **SEQC / GSE47774** example from the package
 README: platform is the batch, Sample (A/B/C/D) is biology, and cross-platform
@@ -128,9 +129,9 @@ out_shift <- anchor_correct(
   verbose = FALSE
 )
 
-out_combat <- anchor_correct(
+out_rep <- anchor_correct(
   counts_use, batch, sample_id,
-  method = "combat",
+  method = "replicate_combat",
   input_type = "counts", ref_batch = "ILLUMINA",
   verbose = FALSE
 )
@@ -153,13 +154,13 @@ a_shift <- assess_correction(
   counts_use, out_shift, batch, biology, sample_id,
   input_type = "counts", verbose = FALSE
 )
-a_combat <- assess_correction(
-  counts_use, out_combat, batch, biology, sample_id,
+a_rep <- assess_correction(
+  counts_use, out_rep, batch, biology, sample_id,
   input_type = "counts", verbose = FALSE
 )
 merged <- merge_assessments(
-  a_shift, a_combat,
-  run_names = c("shift", "combat")
+  a_shift, a_rep,
+  run_names = c("shift", "replicate_combat")
 )
 merged$consolidated_table
 ```

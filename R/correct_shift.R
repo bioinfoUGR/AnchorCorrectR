@@ -68,8 +68,9 @@ correct_shift <- function(
   center <- match.arg(center)
   x <- as.matrix(x)
   storage.mode(x) <- "double"
-  batch <- droplevels(factor(batch))
-  sample_id <- droplevels(factor(sample_id))
+  labs <- .normalize_labels(batch, sample_id)
+  batch <- labs$batch
+  sample_id <- labs$sample_id
   B <- levels(batch)
   G <- nrow(x)
 
@@ -87,6 +88,8 @@ correct_shift <- function(
 
   anchor_info <- identify_anchors(batch, sample_id, min_batches = 2)
   anchor_ids <- anchor_info$anchor_ids
+  batches_without_anchors <- anchor_info$coverage$batches_without_anchors
+  anchored_batches <- setdiff(B, batches_without_anchors)
 
   if (verbose) {
     message(sprintf(
@@ -104,12 +107,7 @@ correct_shift <- function(
     if (!length(cols_b)) next
     s_in_b <- intersect(anchor_ids, as.character(sample_id[cols_b]))
     if (!length(s_in_b)) {
-      if (verbose) {
-        warning(sprintf(
-          "Batch '%s' has no anchor samples - will receive zero correction",
-          b
-        ), call. = FALSE)
-      }
+      # Leave offset at 0; identify_anchors() already warned.
       next
     }
 
@@ -133,9 +131,14 @@ correct_shift <- function(
     off_gb[, b] <- .row_center(contrib_mat, center = center)
   }
 
+  # Recenter only among batches with anchors; freeze no-anchor batches at 0.
   if (!is.null(ref_batch)) {
     jref <- match(ref_batch, B)
-    off_gb <- sweep(off_gb, 1, off_gb[, jref], "-")
+    if (length(anchored_batches)) {
+      off_gb[, anchored_batches] <- sweep(
+        off_gb[, anchored_batches, drop = FALSE], 1, off_gb[, jref], "-"
+      )
+    }
     off_gb[, jref] <- 0
     if (verbose) {
       message(sprintf(
@@ -143,15 +146,20 @@ correct_shift <- function(
         center, ref_batch
       ))
     }
-  } else {
-    off_center <- .row_center(off_gb, center = center)
-    off_gb <- sweep(off_gb, 1, off_center, "-")
+  } else if (length(anchored_batches)) {
+    off_center <- .row_center(off_gb[, anchored_batches, drop = FALSE], center = center)
+    off_gb[, anchored_batches] <- sweep(
+      off_gb[, anchored_batches, drop = FALSE], 1, off_center, "-"
+    )
     if (verbose) {
       message(sprintf(
         "Shift (%s): centering offsets across batches to preserve global gene levels",
         center
       ))
     }
+  }
+  if (length(batches_without_anchors)) {
+    off_gb[, batches_without_anchors] <- 0
   }
 
   Xc <- X

@@ -8,7 +8,7 @@ anchor_correct(
   x,
   batch,
   sample_id,
-  method = c("shift", "combat"),
+  method = c("shift", "replicate_combat"),
   input_type = c("auto", "counts", "log"),
   ref_batch = NULL,
   clip_counts = TRUE,
@@ -24,14 +24,14 @@ anchor_correct(
 
 \item{sample_id}{factor of replicate IDs (IDs in >=2 batches act as anchors)}
 
-\item{method}{correction method: "shift" or "combat"}
+\item{method}{correction method: "shift" or "replicate_combat"}
 
 \item{input_type}{"auto","counts","log"}
 
 \item{ref_batch}{Optional single batch label to treat as the uncorrected reference.
 When set, offsets are recentered so the reference batch has zero shift.
 The reference batch will remain unchanged after correction.
-Supported for "shift" and "combat".
+Supported for "shift" and "replicate_combat".
 WARNING: If ref_batch has no anchor samples, corrections may be poorly estimated.}
 
 \item{clip_counts}{logical; clip negatives to zero when returning counts}
@@ -41,7 +41,8 @@ WARNING: If ref_batch has no anchor samples, corrections may be poorly estimated
 \item{verbose}{logical; print diagnostic messages}
 
 \item{...}{extra args passed to method-specific functions
-(e.g. \code{center = "mean"} or \code{center = "median"} for \code{method = "shift"}).}
+(e.g. \code{center = "mean"} / \code{"median"} for shift or replicate_combat;
+\code{mean_only} for replicate_combat).}
 }
 \value{
 corrected matrix in the same format (counts or log) as the input
@@ -50,7 +51,9 @@ corrected matrix in the same format (counts or log) as the input
 Methods:
 \itemize{
 \item "shift" (default): replicate-anchored location-shift removal (mean or median).
-\item "combat": anchor-aware ComBat with empirical Bayes shrinkage.
+\item "replicate_combat": Replicate ComBat — paired-replicate location (optional scale)
+with gene-wise empirical Bayes; location-only by default
+(\code{mean_only = TRUE}).
 }
 }
 \details{

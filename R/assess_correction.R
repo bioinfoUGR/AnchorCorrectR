@@ -245,14 +245,15 @@ assess_correction <- function(
   if (!requireNamespace("FNN", quietly = TRUE)) {
     d1 <- as.matrix(stats::dist(pcs_before))
     d2 <- as.matrix(stats::dist(pcs_after))
-    knn_idx1 <- apply(d1, 1, function(row) order(row)[2:(k+1)])
-    knn_idx2 <- apply(d2, 1, function(row) order(row)[2:(k+1)])
+    # apply(..., 1, ) returns k x n; transpose to n x k like FNN::get.knn
+    knn_idx1 <- t(apply(d1, 1, function(row) order(row)[2:(k + 1)]))
+    knn_idx2 <- t(apply(d2, 1, function(row) order(row)[2:(k + 1)]))
   } else {
     knn_idx1 <- FNN::get.knn(pcs_before, k = k)$nn.index
     knn_idx2 <- FNN::get.knn(pcs_after,  k = k)$nn.index
   }
-  if (is.vector(knn_idx1)) knn_idx1 <- matrix(knn_idx1, ncol = k)
-  if (is.vector(knn_idx2)) knn_idx2 <- matrix(knn_idx2, ncol = k)
+  if (is.null(dim(knn_idx1))) knn_idx1 <- matrix(knn_idx1, nrow = 1L)
+  if (is.null(dim(knn_idx2))) knn_idx2 <- matrix(knn_idx2, nrow = 1L)
   n <- nrow(knn_idx1)
   jacc <- numeric(n)
   for (i in seq_len(n)) {

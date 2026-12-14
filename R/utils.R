@@ -41,6 +41,26 @@ detect_input_type <- function(x) {
   return("log")
 }
 
+#' Trim and factorize batch / sample_id labels consistently
+#' @noRd
+.normalize_labels <- function(batch, sample_id) {
+  batch_raw <- as.character(batch)
+  sid_raw <- as.character(sample_id)
+  batch_c <- trimws(batch_raw)
+  sid_c <- trimws(sid_raw)
+  if (!identical(batch_raw, batch_c) || !identical(sid_raw, sid_c)) {
+    warning(
+      "Leading/trailing whitespace detected in batch or sample_id labels; ",
+      "labels were trimmed for matching. Ensure IDs are consistent across batches.",
+      call. = FALSE
+    )
+  }
+  list(
+    batch = droplevels(factor(batch_c)),
+    sample_id = droplevels(factor(sid_c))
+  )
+}
+
 #' Validate reference batch
 #'
 #' Checks that ref_batch exists in the batch factor and issues warnings
@@ -56,7 +76,7 @@ validate_ref_batch <- function(ref_batch, batch, sample_id) {
     return(NULL)
   }
   
-  ref_batch <- as.character(ref_batch)
+  ref_batch <- trimws(as.character(ref_batch))
   batch_levels <- levels(as.factor(batch))
   
   # Check existence
@@ -102,12 +122,10 @@ validate_ref_batch <- function(ref_batch, batch, sample_id) {
 #' @return list with anchor_ids, anchor_indices, coverage_report
 #' @keywords internal
 identify_anchors <- function(batch, sample_id, min_batches = 2) {
-  # Clean inputs - trim whitespace and handle case sensitivity
-  batch_clean <- trimws(as.character(batch))
-  sample_id_clean <- trimws(as.character(sample_id))
-  
-  batch <- factor(batch_clean)
-  sample_id <- factor(sample_id_clean)
+  # Silent trim so standalone use matches .normalize_labels() matching rules
+  # without a second whitespace warning when callers already normalized.
+  batch <- droplevels(factor(trimws(as.character(batch))))
+  sample_id <- droplevels(factor(trimws(as.character(sample_id))))
   
   # Cross-tabulation
   tab <- table(sample_id, batch) > 0

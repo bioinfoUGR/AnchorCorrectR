@@ -5,7 +5,9 @@
 #'
 #' Methods:
 #' - "shift" (default): replicate-anchored location-shift removal (mean or median).
-#' - "combat": anchor-aware ComBat with empirical Bayes shrinkage.
+#' - "replicate_combat": Replicate ComBat — paired-replicate location (optional scale)
+#'   with gene-wise empirical Bayes; location-only by default
+#'   (\code{mean_only = TRUE}).
 #'
 #' All methods process internally on the log scale (log1p-CPM if counts),
 #' returning the output in the same format as the input (counts or log).
@@ -13,18 +15,19 @@
 #' @param x numeric matrix genes x samples (counts or log)
 #' @param batch factor of batch labels (length = ncol(x))
 #' @param sample_id factor of replicate IDs (IDs in >=2 batches act as anchors)
-#' @param method correction method: "shift" or "combat"
+#' @param method correction method: "shift" or "replicate_combat"
 #' @param input_type "auto","counts","log"
 #' @param ref_batch Optional single batch label to treat as the uncorrected reference.
 #'   When set, offsets are recentered so the reference batch has zero shift.
 #'   The reference batch will remain unchanged after correction.
-#'   Supported for "shift" and "combat".
+#'   Supported for "shift" and "replicate_combat".
 #'   WARNING: If ref_batch has no anchor samples, corrections may be poorly estimated.
 #' @param clip_counts logical; clip negatives to zero when returning counts
 #' @param round_counts logical; round counts on return
 #' @param verbose logical; print diagnostic messages
 #' @param ... extra args passed to method-specific functions
-#'   (e.g. \code{center = "mean"} or \code{center = "median"} for \code{method = "shift"}).
+#'   (e.g. \code{center = "mean"} / \code{"median"} for shift or replicate_combat;
+#'   \code{mean_only} for replicate_combat).
 #' @return corrected matrix in the same format (counts or log) as the input
 #' @export
 #' @examples
@@ -44,7 +47,7 @@
 #' dim(corrected)
 anchor_correct <- function(
     x, batch, sample_id,
-    method = c("shift", "combat"),
+    method = c("shift", "replicate_combat"),
     input_type = c("auto", "counts", "log"),
     ref_batch = NULL,
     clip_counts = TRUE,
@@ -62,8 +65,9 @@ anchor_correct <- function(
     "Length of batch must match length of sample_id" = length(batch) == length(sample_id)
   )
 
-  batch <- droplevels(factor(batch))
-  sample_id <- droplevels(factor(sample_id))
+  labs <- .normalize_labels(batch, sample_id)
+  batch <- labs$batch
+  sample_id <- labs$sample_id
 
   if (input_type == "auto") {
     input_type <- detect_input_type(x)
@@ -100,8 +104,8 @@ anchor_correct <- function(
     ))
   }
 
-  if (method == "combat") {
-    return(correct_combat_anchor(
+  if (method == "replicate_combat") {
+    return(correct_replicate_combat(
       x = x, batch = batch, sample_id = sample_id,
       input_type = input_type,
       ref_batch = ref_batch,

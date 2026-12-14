@@ -71,7 +71,7 @@ ids_ab <- c(pick_ab(ab, "A", 14, 1), pick_ab(ab, "B", 14, 1))
 meta_ab <- ab[ab$ID %in% ids_ab, ]
 stopifnot(nrow(meta_ab) == 30)
 
-methods <- c("shift", "combat", "combatseq")
+methods <- c("shift", "replicate_combat", "combatseq")
 n_vec <- as.integer(names(anchor_sets))
 
 extract_row <- function(a, n_rep, method, anchors) {
@@ -135,8 +135,8 @@ for (n_rep in n_vec) {
     counts_use, batch, sample_id, method = "shift", center = "mean",
     input_type = "counts", ref_batch = "ILLUMINA", verbose = FALSE
   )
-  outs$combat <- anchor_correct(
-    counts_use, batch, sample_id, method = "combat",
+  outs$replicate_combat <- anchor_correct(
+    counts_use, batch, sample_id, method = "replicate_combat",
     input_type = "counts", ref_batch = "ILLUMINA", verbose = FALSE
   )
   message("  ComBat_seq ...")
@@ -160,7 +160,7 @@ for (n_rep in n_vec) {
   # Individual method MDS with method-specific overall title
   title_map <- c(
     shift = "MDS before vs after — shift (mean)",
-    combat = "MDS before vs after — anchor-aware ComBat",
+    replicate_combat = "MDS before vs after — Replicate ComBat",
     combatseq = "MDS before vs after — ComBat_seq (sva)"
   )
   for (m in methods) {
@@ -204,32 +204,31 @@ saveRDS(
   file.path(out_dir, "analysis_nreplicates_strong.rds")
 )
 
-# Combined ComBat vs ComBat_seq at n=2 with overall + panel titles
+# Replicate ComBat vs ComBat_seq at n=2 with overall + panel titles
 stopifnot(length(outs_n2) > 0)
-mds_cmp <- rbind(
-  mds_long(counts_n2, outs_n2$combat, batch_n2, biology_n2, "Anchor-aware ComBat"),
-  mds_long(counts_n2, outs_n2$combatseq, batch_n2, biology_n2, "ComBat_seq (sva)")
+cmp_labels <- c(
+  replicate_combat = "Replicate ComBat",
+  combatseq = "ComBat_seq (sva)"
 )
-mds_cmp$method <- factor(
-  mds_cmp$method,
-  levels = c("Anchor-aware ComBat", "ComBat_seq (sva)")
-)
+mds_cmp <- do.call(rbind, lapply(names(cmp_labels), function(m) {
+  mds_long(counts_n2, outs_n2[[m]], batch_n2, biology_n2, cmp_labels[[m]])
+}))
+mds_cmp$method <- factor(mds_cmp$method, levels = unname(cmp_labels))
 mds_cmp$state <- factor(mds_cmp$state, levels = c("before", "after"))
+panel_levels <- as.vector(rbind(
+  paste(cmp_labels, "before", sep = " — "),
+  paste(cmp_labels, "after", sep = " — ")
+))
 mds_cmp$panel <- factor(
   paste(mds_cmp$method, mds_cmp$state, sep = " — "),
-  levels = c(
-    "Anchor-aware ComBat — before",
-    "Anchor-aware ComBat — after",
-    "ComBat_seq (sva) — before",
-    "ComBat_seq (sva) — after"
-  )
+  levels = panel_levels
 )
 
 p_cmp <- ggplot(mds_cmp, aes(x = Dim1, y = Dim2, color = batch, shape = biology)) +
   geom_point(size = 2.2, alpha = 0.9) +
   facet_wrap(~ panel, nrow = 2) +
   labs(
-    title = "Strong imbalance · 2 replicates (1C + 1D) · ComBat vs ComBat_seq",
+    title = "Strong imbalance · 2 replicates (1C + 1D) · Replicate ComBat vs ComBat_seq",
     x = "MDS 1", y = "MDS 2", color = "Batch", shape = "Biology"
   ) +
   theme_bw(base_size = 11) +

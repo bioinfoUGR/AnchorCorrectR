@@ -1,0 +1,200 @@
+============================================================
+README refresh started: 2026-12-14T11:03:38+00:00
+ROOT=/home/guillermo/TestRepBatchCorrection/anchorCorrectR.v2
+PID=690139
+============================================================
+[1/5] Installing package (devtools::install, no deps) ...
+Installed anchorCorrectR 1.1.0 
+[2/5] SEQC scenario comparison ...
+=== scenario: balanced ===
+  Anchors: C9, D12, C8, C11, C4
+  running ComBat_seq (sva) with group = biology ...
+Found 2 batches
+Using full model in ComBat-seq.
+Adjusting for 3 covariate(s) or covariate level(s)
+Estimating dispersions
+Fitting the GLM model
+Shrinkage off - using GLM estimates for parameters
+Adjusting the data
+  assess: shift
+  assess: paired_combat
+  assess: combatseq
+=== scenario: mild ===
+  Anchors: C9, D12, C8, C11, C4
+  running ComBat_seq (sva) with group = biology ...
+Found 2 batches
+Using full model in ComBat-seq.
+Adjusting for 3 covariate(s) or covariate level(s)
+Estimating dispersions
+Fitting the GLM model
+Shrinkage off - using GLM estimates for parameters
+Adjusting the data
+  assess: shift
+  assess: paired_combat
+  assess: combatseq
+=== scenario: strong ===
+  Anchors: C9, D12, C8, C11, C4
+  running ComBat_seq (sva) with group = biology ...
+Found 2 batches
+Using full model in ComBat-seq.
+Adjusting for 3 covariate(s) or covariate level(s)
+Estimating dispersions
+Fitting the GLM model
+Shrinkage off - using GLM estimates for parameters
+Adjusting the data
+  assess: shift
+  assess: paired_combat
+  assess: combatseq
+=== scenario: confounded ===
+  Anchors: C9, D12, C8, C11, C4
+  running ComBat_seq (sva) with group = biology ...
+Found 2 batches
+Using full model in ComBat-seq.
+Adjusting for 3 covariate(s) or covariate level(s)
+Estimating dispersions
+Fitting the GLM model
+Shrinkage off - using GLM estimates for parameters
+Adjusting the data
+  assess: shift
+  assess: paired_combat
+  assess: combatseq
+| balanced | shift | 0.204 → **0.036** | 0.582 → 0.675 | 0.594 → **0.289** | 0.818 | 0.944 |
+| balanced | paired_combat | 0.204 → **0.026** | 0.582 → 0.678 | 0.594 → **0.291** | 0.796 | 0.943 |
+| balanced | combatseq | 0.204 → **0.003** | 0.582 → 0.672 | 0.594 → **0.290** | 0.669 | 0.949 |
+| mild | shift | 0.184 → **0.058** | 0.632 → 0.708 | 0.594 → **0.289** | 0.891 | 0.957 |
+| mild | paired_combat | 0.184 → **0.037** | 0.632 → 0.717 | 0.594 → **0.292** | 0.891 | 0.957 |
+| mild | combatseq | 0.184 → **0.006** | 0.632 → 0.690 | 0.594 → **0.286** | 0.806 | 0.968 |
+| strong | shift | 0.102 → **0.048** | 0.721 → 0.752 | 0.594 → **0.289** | 0.953 | 0.984 |
+| strong | paired_combat | 0.102 → **0.034** | 0.721 → 0.758 | 0.594 → **0.292** | 0.945 | 0.984 |
+| strong | combatseq | 0.102 → **0.010** | 0.721 → 0.666 | 0.594 → **0.291** | 0.883 | 0.971 |
+| confounded | shift | 0.705 → **0.700** | 0.705 → 0.700 | 0.594 → **0.289** | 0.809 | 0.751 |
+| confounded | paired_combat | 0.705 → **0.689** | 0.705 → 0.689 | 0.594 → **0.291** | 0.855 | 0.755 |
+| confounded | combatseq | 0.705 → **0.696** | 0.705 → 0.696 | 0.594 → **0.285** | 0.837 | 0.764 |
+Done. Wrote metrics and MDS under man/figures/readme
+[3/5] Strong-imbalance n-replicates sweep ...
+C pool: C9, C11, C8, C4, C10
+D pool: D14, D5, D13, D12, D9
+n=2 -> C9, D14  (C=1 D=1, libraries=4)
+n=3 -> C9, C11, D14  (C=2 D=1, libraries=6)
+n=5 -> C9, C11, C8, D14, D5  (C=3 D=2, libraries=10)
+n=10 -> C9, C11, C8, C4, C10, D14, D5, D13, D12, D9  (C=5 D=5, libraries=20)
+=== n_replicates = 2 (1 unit = 1 cross-platform IDR; composition 1C+1D) ===
+  ComBat_seq ...
+Found 2 batches
+Using full model in ComBat-seq.
+Adjusting for 3 covariate(s) or covariate level(s)
+Estimating dispersions
+Fitting the GLM model
+Shrinkage off - using GLM estimates for parameters
+Adjusting the data
+  assess: shift
+  assess: paired_combat
+  assess: combatseq
+=== n_replicates = 3 (1 unit = 1 cross-platform IDR; composition 2C+1D) ===
+  ComBat_seq ...
+Found 2 batches
+Using full model in ComBat-seq.
+Adjusting for 3 covariate(s) or covariate level(s)
+Estimating dispersions
+Fitting the GLM model
+Shrinkage off - using GLM estimates for parameters
+Adjusting the data
+  assess: shift
+  assess: paired_combat
+  assess: combatseq
+=== n_replicates = 5 (1 unit = 1 cross-platform IDR; composition 3C+2D) ===
+  ComBat_seq ...
+Found 2 batches
+Using full model in ComBat-seq.
+Adjusting for 3 covariate(s) or covariate level(s)
+Estimating dispersions
+Fitting the GLM model
+Shrinkage off - using GLM estimates for parameters
+Adjusting the data
+  assess: shift
+  assess: paired_combat
+  assess: combatseq
+=== n_replicates = 10 (1 unit = 1 cross-platform IDR; composition 5C+5D) ===
+  ComBat_seq ...
+Found 2 batches
+Using full model in ComBat-seq.
+Adjusting for 3 covariate(s) or covariate level(s)
+Estimating dispersions
+Fitting the GLM model
+Shrinkage off - using GLM estimates for parameters
+Adjusting the data
+  assess: shift
+  assess: paired_combat
+  assess: combatseq
+Warning messages:
+1: In identify_anchors(batch, sample_id, min_batches = 2) :
+  Batches with fewer than 3 anchor observations may have unstable corrections: ABI_SOLID, ILLUMINA
+  Consider adding more replicates for better estimation.
+2: In identify_anchors(batch, sample_id, min_batches = 2) :
+  Batches with fewer than 3 anchor observations may have unstable corrections: ABI_SOLID, ILLUMINA
+  Consider adding more replicates for better estimation.
+3: In identify_anchors(batch, sample_id, min_batches = 2) :
+  Batches with fewer than 3 anchor observations may have unstable corrections: ABI_SOLID, ILLUMINA
+  Consider adding more replicates for better estimation.
+4: In identify_anchors(batch, sample_id, min_batches = 2) :
+  Batches with fewer than 3 anchor observations may have unstable corrections: ABI_SOLID, ILLUMINA
+  Consider adding more replicates for better estimation.
+
+Markdown table rows:
+| 2 (1C+1D) | shift | 0.127 → 0.044 | 0.704 → 0.752 | 0.594 → 0.259 | 0.954 | 0.982 |
+| 2 (1C+1D) | paired_combat | 0.127 → 0.046 | 0.704 → 0.752 | 0.594 → 0.281 | 0.969 | 0.982 |
+| 2 (1C+1D) | combatseq | 0.127 → 0.003 | 0.704 → 0.436 | 0.594 → 0.241 | 0.850 | 0.952 |
+| 3 (2C+1D) | shift | 0.127 → 0.038 | 0.704 → 0.755 | 0.564 → 0.240 | 0.952 | 0.982 |
+| 3 (2C+1D) | paired_combat | 0.127 → 0.039 | 0.704 → 0.755 | 0.564 → 0.246 | 0.963 | 0.982 |
+| 3 (2C+1D) | combatseq | 0.127 → 0.010 | 0.704 → 0.665 | 0.564 → 0.235 | 0.910 | 0.962 |
+| 5 (3C+2D) | shift | 0.127 → 0.042 | 0.704 → 0.753 | 0.625 → 0.304 | 0.950 | 0.983 |
+| 5 (3C+2D) | paired_combat | 0.127 → 0.035 | 0.704 → 0.756 | 0.625 → 0.309 | 0.953 | 0.983 |
+| 5 (3C+2D) | combatseq | 0.127 → 0.012 | 0.704 → 0.674 | 0.625 → 0.311 | 0.903 | 0.969 |
+| 10 (5C+5D) | shift | 0.127 → 0.030 | 0.704 → 0.758 | 0.576 → 0.306 | 0.949 | 0.983 |
+| 10 (5C+5D) | paired_combat | 0.127 → 0.029 | 0.704 → 0.759 | 0.576 → 0.306 | 0.957 | 0.983 |
+| 10 (5C+5D) | combatseq | 0.127 → 0.011 | 0.704 → 0.660 | 0.576 → 0.309 | 0.910 | 0.968 |
+Done.
+[4/5] Retitle scenario MDS plots ...
+=== balanced ===
+  ComBat_seq ...
+Found 2 batches
+Using full model in ComBat-seq.
+Adjusting for 3 covariate(s) or covariate level(s)
+Estimating dispersions
+Fitting the GLM model
+Shrinkage off - using GLM estimates for parameters
+Adjusting the data
+  wrote mds_balanced_shift.png
+  wrote mds_balanced_paired_combat.png
+  wrote mds_balanced_combatseq.png
+=== strong ===
+  ComBat_seq ...
+Found 2 batches
+Using full model in ComBat-seq.
+Adjusting for 3 covariate(s) or covariate level(s)
+Estimating dispersions
+Fitting the GLM model
+Shrinkage off - using GLM estimates for parameters
+Adjusting the data
+  wrote mds_strong_shift.png
+  wrote mds_strong_paired_combat.png
+  wrote mds_strong_combatseq.png
+=== confounded ===
+  ComBat_seq ...
+Found 2 batches
+Using full model in ComBat-seq.
+Adjusting for 3 covariate(s) or covariate level(s)
+Estimating dispersions
+Fitting the GLM model
+Shrinkage off - using GLM estimates for parameters
+Adjusting the data
+  wrote mds_confounded_shift.png
+  wrote mds_confounded_paired_combat.png
+  wrote mds_confounded_combatseq.png
+Done regenerating titled scenario MDS plots.
+[5/5] Patch README.md from metrics CSVs ...
+Patched README.md from summary_metrics.csv and summary_metrics_nreplicates_strong.csv
+============================================================
+README refresh finished OK: 2026-12-14T11:25:56+00:00
+Log: /home/guillermo/TestRepBatchCorrection/anchorCorrectR.v2/man/figures/readme/readme_refresh_nohup.log
+============================================================
