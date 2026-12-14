@@ -1,27 +1,29 @@
-# Replicate ComBat: paired-replicate location (and optional scale) with gene-wise EB.
-# Default is location-only (mean_only = TRUE).
+# Replicate ComBat: location (optional scale) from cross-batch replicates,
+# with gene-wise empirical Bayes. Default mean_only = TRUE.
 
 #' Replicate ComBat batch correction
 #'
-#' Estimates batch location (and optionally scale) from \strong{paired
-#' replicate anchors}: for each anchor ID, the contribution is the difference
-#' between its value in a batch and its cross-batch mean. Gene-wise empirical
-#' Bayes uses sampling variances from those per-anchor residuals.
+#' Estimates batch location (and optionally scale) from replicate anchors:
+#' samples whose \code{sample_id} appears in at least two batches. For each
+#' gene and batch, the location effect is the average (or median) difference
+#' between the sample's value in that batch and its cross-batch mean on the
+#' standardized scale. Empirical Bayes shrinks gene-wise estimates using
+#' sampling variances from the per-anchor residuals.
 #'
-#' Scale correction is off by default (\code{mean_only = TRUE}); with few
-#' anchors, δ is noisy and often hurts biology metrics. Optional
-#' \code{center = "median"} aggregates per-anchor contributions robustly.
+#' By default only location is corrected (\code{mean_only = TRUE}). Set
+#' \code{mean_only = FALSE} to also adjust scale when enough anchors are
+#' available (\code{min_anchors_for_scale}).
 #'
 #' @param x matrix genes x samples (counts or log)
 #' @param batch factor, length ncol(x)
 #' @param sample_id factor of replicate IDs (IDs in >=2 batches act as anchors)
 #' @param input_type "auto","counts","log"
 #' @param ref_batch optional reference batch left uncorrected
-#' @param mean_only logical; if TRUE (default), only location correction (δ = 1).
-#'   If FALSE, also estimate and shrink scale from paired residuals.
-#' @param center "mean" or "median" aggregation of per-anchor paired differences
+#' @param mean_only logical; if TRUE (default), only location correction
+#'   (scale parameters fixed at 1)
+#' @param center "mean" or "median" aggregation of per-anchor differences
 #' @param min_anchors_for_scale integer; when \code{mean_only = FALSE}, batches
-#'   with fewer than this many anchors keep δ = 1
+#'   with fewer than this many anchors keep scale uncorrected
 #' @param clip_counts logical; clip negatives when returning counts
 #' @param round_counts logical; round counts on return
 #' @param verbose logical
@@ -90,7 +92,7 @@ correct_replicate_combat <- function(
     ))
   }
 
-  # ---- Standardize (same simple scheme as easy combat) ----
+  # Standardize genes (mean 0, pooled variance 1)
   grand_mean <- rowMeans(X, na.rm = TRUE)
   X_centered <- X - grand_mean
   var_pooled <- apply(X_centered, 1L, function(r) {
@@ -105,17 +107,11 @@ correct_replicate_combat <- function(
   s_data <- (X - stand_mean) / sqrt_var_pooled
   s_data[!is.finite(s_data)] <- 0
 
-  # ---- Paired γ (+ optional δ) with per-anchor residual moments ----
+  # Location (and optional scale) from replicate anchors
   gamma_gb <- matrix(0, nrow = G, ncol = n_batches, dimnames = list(rownames(X), B))
-  gamma_ss_gb <- matrix(0, nrow = G, ncol = n_batches, dimnames = list(rownames(X), B))
+  gamma_ss_gb <- matrix(NA_real_, nrow = G, ncol = n_batches, dimnames = list(rownames(X), B))
   n_anchors_gb <- matrix(0, nrow = G, ncol = n_batches, dimnames = list(rownames(X), B))
   delta_gb <- matrix(1, nrow = G, ncol = n_batches, dimnames = list(rownames(X), B))
-
-  agg_fun <- if (center == "median") {
-    function(v) stats::median(v, na.rm = TRUE)
-  } else {
-    function(v) mean(v, na.rm = TRUE)
-  }
 
   for (b in B) {
     cols_b <- which(batch == b)
@@ -123,7 +119,6 @@ correct_replicate_combat <- function(
     s_in_b <- intersect(anchor_ids, as.character(sample_id[cols_b]))
     if (!length(s_in_b)) next
 
-    # G x n_anchors matrix of paired contributions in batch b
     contrib_mat <- matrix(NA_real_, nrow = G, ncol = length(s_in_b))
     residual_list <- list()
 
@@ -139,7 +134,6 @@ correct_replicate_combat <- function(
         mu_sid_std <- as.numeric(s_data[, idxs_all, drop = TRUE])
       }
 
-      # Location contribution: batch value(s) vs cross-batch mean of same ID
       if (length(idxs_b) == 1L) {
         contrib <- as.numeric(s_data[, idxs_b]) - mu_sid_std
       } else {
@@ -153,20 +147,24 @@ correct_replicate_combat <- function(
       }
     }
 
-    # Aggregate γ and gene-wise SS of contributions (for SE of the mean)
-    for (g in seq_len(G)) {
-      v <- contrib_mat[g, ]
-      v <- v[is.finite(v)]
-      n_v <- length(v)
-      if (n_v < 1L) next
-      n_anchors_gb[g, b] <- n_v
-      gamma_gb[g, b] <- agg_fun(v)
-      if (n_v >= 2L) {
-        gamma_ss_gb[g, b] <- stats::var(v) # sample var of per-anchor contribs
-      } else {
-        gamma_ss_gb[g, b] <- NA_real_
-      }
+    n_v <- rowSums(is.finite(contrib_mat))
+    n_anchors_gb[, b] <- n_v
+    if (center == "median") {
+      gamma_gb[, b] <- apply(contrib_mat, 1L, function(v) {
+        v <- v[is.finite(v)]
+        if (!length(v)) return(0)
+        stats::median(v)
+      })
+    } else {
+      gamma_gb[, b] <- rowMeans(contrib_mat, na.rm = TRUE)
+      gamma_gb[!is.finite(gamma_gb[, b]), b] <- 0
     }
+    # Sample variance of per-anchor contributions (for SE of the mean)
+    gamma_ss_gb[, b] <- apply(contrib_mat, 1L, function(v) {
+      v <- v[is.finite(v)]
+      if (length(v) < 2L) return(NA_real_)
+      stats::var(v)
+    })
 
     if (!mean_only && length(s_in_b) >= min_anchors_for_scale &&
         length(residual_list) > 0L) {
@@ -181,8 +179,7 @@ correct_replicate_combat <- function(
     }
   }
 
-  # ---- EB for location with gene-wise sampling variance ----
-  if (verbose) message("replicate_combat: EB shrinkage (gene-wise SE)")
+  if (verbose) message("replicate_combat: EB shrinkage (location)")
   gamma_star <- .ebayes_shrink_location_se(
     gamma_gb, gamma_ss_gb, n_anchors_gb, verbose = verbose
   )
@@ -190,13 +187,13 @@ correct_replicate_combat <- function(
   if (mean_only) {
     delta_star <- matrix(1, nrow = G, ncol = n_batches, dimnames = dimnames(delta_gb))
   } else {
-    if (verbose) message("replicate_combat: EB shrinkage for scale")
+    if (verbose) message("replicate_combat: EB shrinkage (scale)")
     delta_star <- .ebayes_shrink_scale_se(
       delta_gb, n_anchors_gb, verbose = verbose
     )
   }
 
-  # ---- Recenter / freeze (same policy as easy combat) ----
+  # Recenter relative to ref_batch or across anchored batches; freeze no-anchor batches
   if (!is.null(ref_batch)) {
     jref <- match(ref_batch, B)
     if (length(anchored_batches)) {
@@ -237,7 +234,6 @@ correct_replicate_combat <- function(
     delta_star[, batches_without_anchors] <- 1
   }
 
-  # ---- Apply on standardized scale (vectorized per batch) ----
   bayesdata <- s_data
   for (j in seq_along(B)) {
     cols <- which(batch == B[j])
@@ -280,18 +276,16 @@ correct_replicate_combat <- function(
     has_any <- n_j >= 1L
     if (sum(has_any) < 10L) {
       if (verbose && j == 1L) {
-        message("  Insufficient anchor support for EB; using raw γ")
+        message("  Insufficient anchor support for EB; using raw location estimates")
       }
       next
     }
 
-    # Prior across genes (empirical; mean often ~0 after later recenter)
     prior_mean <- mean(gamma_j[has_any], na.rm = TRUE)
     prior_var <- stats::var(gamma_j[has_any], na.rm = TRUE)
     if (!is.finite(prior_mean)) prior_mean <- 0
     if (!is.finite(prior_var) || prior_var <= 0) prior_var <- 1
 
-    # Pooled residual var for genes with n < 2
     ok_ss <- is.finite(ss_j) & n_j >= 2L
     pooled_ss <- if (any(ok_ss)) {
       stats::median(ss_j[ok_ss], na.rm = TRUE)
@@ -301,14 +295,13 @@ correct_replicate_combat <- function(
     if (!is.finite(pooled_ss) || pooled_ss <= 0) pooled_ss <- prior_var
 
     samp_var <- rep(Inf, length(gamma_j))
-    # SE^2 of mean = s^2 / n
     idx2 <- which(n_j >= 2L & is.finite(ss_j))
     if (length(idx2)) {
       samp_var[idx2] <- pmax(ss_j[idx2], 1e-12) / n_j[idx2]
     }
     idx1 <- which(n_j == 1L)
     if (length(idx1)) {
-      samp_var[idx1] <- pooled_ss / 1
+      samp_var[idx1] <- pooled_ss
     }
 
     weight <- prior_var / (prior_var + samp_var)
@@ -331,11 +324,10 @@ correct_replicate_combat <- function(
   for (j in seq_len(n_batches)) {
     log_delta_j <- log_delta_gb[, j]
     n_j <- n_anchors_gb[, j]
-    # Scale needs more support; leave δ=1-ish raw only if enough anchors
     has_support <- n_j >= 3L
     if (sum(has_support) < 10L) {
       if (verbose && j == 1L) {
-        message("  Insufficient anchor support for scale EB; leaving δ as estimated/1")
+        message("  Insufficient anchor support for scale EB; leaving scale uncorrected where unsupported")
       }
       next
     }
@@ -346,7 +338,6 @@ correct_replicate_combat <- function(
     if (!is.finite(prior_mean)) prior_mean <- 0
     if (!is.finite(prior_var) || prior_var <= 0) prior_var <- 1
 
-    # Slightly stronger shrink than n/(n+1): use (n-1)
     samp_var <- prior_var / pmax(n_j - 1, 1)
     samp_var[!has_support] <- Inf
     weight <- prior_var / (prior_var + samp_var)

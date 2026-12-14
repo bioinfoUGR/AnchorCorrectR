@@ -224,16 +224,21 @@ mds_cmp$panel <- factor(
   levels = panel_levels
 )
 
+batch_cols <- anchorCorrectR:::.qc_style_palette(nlevels(batch_n2))
+names(batch_cols) <- levels(batch_n2)
+
 p_cmp <- ggplot(mds_cmp, aes(x = Dim1, y = Dim2, color = batch, shape = biology)) +
-  geom_point(size = 2.2, alpha = 0.9) +
+  geom_point(size = 2.2, alpha = 0.7) +
+  scale_color_manual(values = batch_cols, name = "Batch") +
   facet_wrap(~ panel, nrow = 2) +
   labs(
     title = "Strong imbalance · 2 replicates (1C + 1D) · Replicate ComBat vs ComBat_seq",
-    x = "MDS 1", y = "MDS 2", color = "Batch", shape = "Biology"
+    x = "MDS 1", y = "MDS 2", shape = "Biology"
   ) +
   theme_bw(base_size = 11) +
   theme(
     panel.grid = element_blank(),
+    strip.background = element_rect(fill = "grey92", colour = "grey70"),
     strip.text = element_text(face = "bold", size = 10),
     plot.title = element_text(face = "bold", hjust = 0.5)
   )

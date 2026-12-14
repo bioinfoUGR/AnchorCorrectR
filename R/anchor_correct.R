@@ -4,24 +4,23 @@
 #' Anchor-based batch correction
 #'
 #' Methods:
-#' - "shift" (default): replicate-anchored location-shift removal (mean or median).
-#' - "replicate_combat": Replicate ComBat — paired-replicate location (optional scale)
-#'   with gene-wise empirical Bayes; location-only by default
-#'   (\code{mean_only = TRUE}).
+#' - \code{"shift"} (default): location offsets from anchors (\code{center}
+#'   mean or median).
+#' - \code{"replicate_combat"}: Replicate ComBat — location (optional scale)
+#'   from cross-batch replicates with gene-wise empirical Bayes
+#'   (\code{mean_only = TRUE} by default).
 #'
-#' All methods process internally on the log scale (log1p-CPM if counts),
-#' returning the output in the same format as the input (counts or log).
+#' All methods process internally on the log scale (log1p-CPM if counts) and
+#' return output in the same format as the input (counts or log).
 #'
 #' @param x numeric matrix genes x samples (counts or log)
 #' @param batch factor of batch labels (length = ncol(x))
 #' @param sample_id factor of replicate IDs (IDs in >=2 batches act as anchors)
-#' @param method correction method: "shift" or "replicate_combat"
-#' @param input_type "auto","counts","log"
-#' @param ref_batch Optional single batch label to treat as the uncorrected reference.
-#'   When set, offsets are recentered so the reference batch has zero shift.
-#'   The reference batch will remain unchanged after correction.
-#'   Supported for "shift" and "replicate_combat".
-#'   WARNING: If ref_batch has no anchor samples, corrections may be poorly estimated.
+#' @param method correction method: \code{"shift"} or \code{"replicate_combat"}
+#' @param input_type \code{"auto"}, \code{"counts"}, or \code{"log"}
+#' @param ref_batch Optional batch label left uncorrected; other batches are
+#'   adjusted relative to it. Supported for both methods. If the reference
+#'   batch has no anchors, corrections may be poorly estimated.
 #' @param clip_counts logical; clip negatives to zero when returning counts
 #' @param round_counts logical; round counts on return
 #' @param verbose logical; print diagnostic messages

@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Patch README.md metric tables / example code / figure refs from analysis CSVs.
+# Patch README.md metric tables / takeaways from analysis CSVs.
 
 root <- if (file.exists("README.md")) {
   normalizePath(".")
@@ -53,12 +53,18 @@ build_scenario_table <- function(df) {
     sub <- sub[match(methods, sub$method), , drop = FALSE]
     stopifnot(all(!is.na(sub$method)))
 
-    batch_cells <- bold_best(arrow_col(sub$batch_var_before, sub$batch_var_after),
-                             sub$batch_var_after, TRUE)
-    bio_cells <- bold_best(arrow_col(sub$bio_var_before, sub$bio_var_after),
-                           sub$bio_var_after, FALSE)
-    rmse_cells <- bold_best(arrow_col(sub$rmse_before, sub$rmse_after),
-                            sub$rmse_after, TRUE)
+    batch_cells <- bold_best(
+      arrow_col(sub$batch_var_before, sub$batch_var_after),
+      sub$batch_var_after, TRUE
+    )
+    bio_cells <- bold_best(
+      arrow_col(sub$bio_var_before, sub$bio_var_after),
+      sub$bio_var_after, FALSE
+    )
+    rmse_cells <- bold_best(
+      arrow_col(sub$rmse_before, sub$rmse_after),
+      sub$rmse_after, TRUE
+    )
 
     for (i in seq_len(nrow(sub))) {
       lines <- c(lines, sprintf(
@@ -88,12 +94,18 @@ build_nrep_table <- function(df) {
     stopifnot(all(!is.na(sub$method)))
     n_lab <- sprintf("%d (%dC+%dD)", n, sub$n_C[1], sub$n_D[1])
 
-    batch_cells <- bold_best(arrow_col(sub$batch_var_before, sub$batch_var_after),
-                             sub$batch_var_after, TRUE)
-    bio_cells <- bold_best(arrow_col(sub$bio_var_before, sub$bio_var_after),
-                           sub$bio_var_after, FALSE)
-    rmse_cells <- bold_best(arrow_col(sub$rmse_before, sub$rmse_after),
-                            sub$rmse_after, TRUE)
+    batch_cells <- bold_best(
+      arrow_col(sub$batch_var_before, sub$batch_var_after),
+      sub$batch_var_after, TRUE
+    )
+    bio_cells <- bold_best(
+      arrow_col(sub$bio_var_before, sub$bio_var_after),
+      sub$bio_var_after, FALSE
+    )
+    rmse_cells <- bold_best(
+      arrow_col(sub$rmse_before, sub$rmse_after),
+      sub$rmse_after, TRUE
+    )
 
     for (i in seq_len(nrow(sub))) {
       lines <- c(lines, sprintf(
@@ -125,107 +137,19 @@ stopifnot(file.exists(sum_path), file.exists(nrep_path))
 sum_df <- read.csv(sum_path, stringsAsFactors = FALSE)
 nrep_df <- read.csv(nrep_path, stringsAsFactors = FALSE)
 
-txt <- replace_metrics_table(txt, "^\\|\\s*Scenario\\s*\\|\\s*Method", build_scenario_table(sum_df))
-txt <- replace_metrics_table(txt, "^\\|\\s*n\\s*\\|\\s*Method", build_nrep_table(nrep_df))
-
-# Normalize example code to shift + replicate_combat + combatseq
-txt <- gsub("out_combat_imp", "out_rep", txt, fixed = TRUE)
-txt <- gsub("out_new_aware", "out_rep", txt, fixed = TRUE)
-txt <- gsub("combat_improved", "replicate_combat", txt, fixed = TRUE)
-txt <- gsub("new_aware_combat", "replicate_combat", txt, fixed = TRUE)
-
-# Replace legacy out_combat block with out_rep if needed
-if (any(grepl('method = "combat"', txt)) && !any(grepl('method = "replicate_combat"', txt))) {
-  txt <- gsub('method = "combat"', 'method = "replicate_combat"', txt, fixed = TRUE)
-}
-if (any(grepl("^out_combat <-", txt)) && !any(grepl("^out_rep <-", txt))) {
-  txt <- gsub("^out_combat <-", "out_rep <-", txt)
-}
-txt <- gsub("assess\\(out_combat\\)", "assess(out_rep)", txt)
-txt <- gsub("assess\\(out_combat_imp\\)", "assess(out_rep)", txt)
-
-# Clean run_names to the three-method set
-for (k in seq_along(txt)) {
-  if (grepl("run_names = c\\(", txt[k]) && grepl("shift", txt[k])) {
-    txt[k] <- '  run_names = c("shift", "replicate_combat", "combatseq")'
-  }
-  if (grepl("assess\\(out_shift\\).*assess\\(out_combatseq\\)", txt[k])) {
-    txt[k] <- "  assess(out_shift), assess(out_rep), assess(out_combatseq),"
-  }
-}
-
-# Drop duplicate out_rep if both combat and replicate exist
-i_combat <- grep("^out_combat <-", txt)
-i_rep <- grep("^out_rep <-", txt)
-if (length(i_combat) && length(i_rep)) {
-  # remove out_combat block (3 lines typically)
-  j <- i_combat[1]
-  while (j <= length(txt) && !grepl("verbose = FALSE\\)", txt[j])) j <- j + 1L
-  txt <- txt[-seq.int(i_combat[1], j)]
-}
-
-# Figure refs
-txt <- gsub(
-  "mds_balanced_combat_improved.png",
-  "mds_balanced_replicate_combat.png",
-  txt,
-  fixed = TRUE
+txt <- replace_metrics_table(
+  txt, "^\\|\\s*Scenario\\s*\\|\\s*Method", build_scenario_table(sum_df)
 )
-txt <- gsub(
-  "mds_balanced_combat.png",
-  "mds_balanced_replicate_combat.png",
-  txt,
-  fixed = TRUE
+txt <- replace_metrics_table(
+  txt, "^\\|\\s*n\\s*\\|\\s*Method", build_nrep_table(nrep_df)
 )
-txt <- gsub(
-  "![MDS balanced improved ComBat]",
-  "![MDS balanced Replicate ComBat]",
-  txt,
-  fixed = TRUE
-)
-txt <- gsub(
-  "![MDS balanced anchor-aware ComBat]",
-  "![MDS balanced Replicate ComBat]",
-  txt,
-  fixed = TRUE
-)
-txt <- gsub(
-  "![MDS balanced new-aware ComBat]",
-  "![MDS balanced Replicate ComBat]",
-  txt,
-  fixed = TRUE
-)
-
-# Ensure balanced MDS includes replicate_combat figure after shift
-if (!any(grepl("mds_balanced_replicate_combat\\.png", txt))) {
-  idx <- grep("^!\\[MDS balanced shift\\]", txt)
-  if (length(idx) == 1L) {
-    insert_fig <- c(
-      "",
-      "![MDS balanced Replicate ComBat](man/figures/readme/mds_balanced_replicate_combat.png)"
-    )
-    txt <- c(txt[seq_len(idx)], insert_fig, txt[(idx + 1L):length(txt)])
-  }
-}
-
-# Remove leftover combat/improved MDS lines that no longer exist as methods
-drop_re <- c(
-  "mds_balanced_combat\\.png",
-  "mds_balanced_combat_improved\\.png",
-  "mds_balanced_new_aware_combat\\.png"
-)
-keep <- rep(TRUE, length(txt))
-for (re in drop_re) {
-  keep[grepl(re, txt) & !grepl("replicate_combat", txt)] <- FALSE
-}
-txt <- txt[keep]
 
 strg <- sum_df[sum_df$scenario == "strong", ]
 conf <- sum_df[sum_df$scenario == "confounded", ]
 n2 <- nrep_df[as.integer(nrep_df$n_replicates) == 2L, ]
 
 bullet_block <- c(
-  "- **Balanced / mild:** all methods cut batch variance; `ComBat_seq` typically strongest on batch but lowest kNN Jaccard; **Replicate ComBat** removes only replicate-supported shift.",
+  "- **Balanced / mild:** all methods cut batch variance; `ComBat_seq` typically strongest on batch but lowest kNN Jaccard.",
   sprintf(
     "- **Strong:** shift / Replicate ComBat keep or raise biology variance; `ComBat_seq` often drops it (e.g. %.3f → %.3f).",
     strg$bio_var_before[strg$method == "combatseq"][1],
@@ -257,17 +181,6 @@ if (length(n2_line) >= 1L) {
     "At **n = 2 (1C+1D)** `ComBat_seq` collapses biology (%.3f → %.3f); shift / Replicate ComBat remain more stable. By **n = 10** the anchor methods converge; however, `ComBat_seq` still appears to overcorrect batch effect at the expense of reducing the confounded biology variance.",
     bio_bef, bio_cs
   )
-}
-
-for (k in seq_along(txt)) {
-  if (grepl("ComBat vs ComBat_seq at n = 2", txt[k]) ||
-      grepl("improved ComBat vs ComBat_seq at n = 2", txt[k]) ||
-      grepl("anchor-aware.*vs ComBat_seq at n = 2", txt[k])) {
-    txt[k] <- "**Replicate ComBat vs ComBat_seq at n = 2** (overall title + per-panel titles):"
-  }
-  if (grepl("mds_strong_nrep2_combat_vs_combatseq\\.png", txt[k])) {
-    txt[k] <- "![MDS Replicate ComBat vs ComBat_seq at 2 replicates](man/figures/readme/mds_strong_nrep2_combat_vs_combatseq.png)"
-  }
 }
 
 writeLines(txt, readme_path)

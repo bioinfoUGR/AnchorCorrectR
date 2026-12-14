@@ -36,9 +36,9 @@ those replicates provide a direct estimate of technical shift.
 gene-expression matrices with:
 
 - **Location shift** (`method = "shift"`): mean- or median-based offsets
-- **Replicate ComBat** (`method = "replicate_combat"`): paired-replicate location
-  (optional scale) with gene-wise empirical Bayes; location-only by default
-  (`mean_only = TRUE`)
+- **Replicate ComBat** (`method = "replicate_combat"`): location (optional
+  scale) from cross-batch replicates with gene-wise empirical Bayes
+  (`mean_only = TRUE` by default)
 
 This vignette follows the worked **SEQC / GSE47774** example from the package
 README: platform is the batch, Sample (A/B/C/D) is biology, and cross-platform

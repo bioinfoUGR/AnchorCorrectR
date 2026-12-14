@@ -29,13 +29,13 @@ correct_replicate_combat(
 
 \item{ref_batch}{optional reference batch left uncorrected}
 
-\item{mean_only}{logical; if TRUE (default), only location correction (δ = 1).
-If FALSE, also estimate and shrink scale from paired residuals.}
+\item{mean_only}{logical; if TRUE (default), only location correction
+(scale parameters fixed at 1)}
 
-\item{center}{"mean" or "median" aggregation of per-anchor paired differences}
+\item{center}{"mean" or "median" aggregation of per-anchor differences}
 
 \item{min_anchors_for_scale}{integer; when \code{mean_only = FALSE}, batches
-with fewer than this many anchors keep δ = 1}
+with fewer than this many anchors keep scale uncorrected}
 
 \item{clip_counts}{logical; clip negatives when returning counts}
 
@@ -47,15 +47,17 @@ with fewer than this many anchors keep δ = 1}
 corrected matrix in the same format as the input
 }
 \description{
-Estimates batch location (and optionally scale) from \strong{paired
-replicate anchors}: for each anchor ID, the contribution is the difference
-between its value in a batch and its cross-batch mean. Gene-wise empirical
-Bayes uses sampling variances from those per-anchor residuals.
+Estimates batch location (and optionally scale) from replicate anchors:
+samples whose \code{sample_id} appears in at least two batches. For each
+gene and batch, the location effect is the average (or median) difference
+between the sample's value in that batch and its cross-batch mean on the
+standardized scale. Empirical Bayes shrinks gene-wise estimates using
+sampling variances from the per-anchor residuals.
 }
 \details{
-Scale correction is off by default (\code{mean_only = TRUE}); with few
-anchors, δ is noisy and often hurts biology metrics. Optional
-\code{center = "median"} aggregates per-anchor contributions robustly.
+By default only location is corrected (\code{mean_only = TRUE}). Set
+\code{mean_only = FALSE} to also adjust scale when enough anchors are
+available (\code{min_anchors_for_scale}).
 }
 \examples{
 set.seed(42)

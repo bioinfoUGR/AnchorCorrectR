@@ -5,10 +5,10 @@
 replicates act as **anchors**: the package estimates per-batch shifts from them
 and applies the correction to all samples.
 
-Methods: location shift (mean/median) and **Replicate ComBat** (`replicate_combat`:
-paired-replicate γ + gene-wise EB, location-only by default). Works on
-counts or log-scale matrices, with assessment helpers and **extended utilities
-for QC**. The SEQC example below also benchmarks `sva::ComBat_seq` (external).
+Methods: location shift (mean/median) and **Replicate ComBat**
+(`replicate_combat`). Works on counts or log-scale matrices, with assessment
+helpers and **extended utilities for QC**. The SEQC example below also
+benchmarks `sva::ComBat_seq` (external).
 
 ## Why anchors?
 
@@ -181,7 +181,7 @@ plot_mds_before_after(counts_use, out_shift, batch, biology, input_type = "count
 | confounded | ComBat_seq    | 0.705 → 0.696      | 0.705 → 0.696        | 0.594 → **0.285** | 0.837 | 0.764 |
 
 
-- **Balanced / mild:** all methods cut batch variance; `ComBat_seq` typically strongest on batch but lowest kNN Jaccard; **Replicate ComBat** removes only replicate-supported shift.
+- **Balanced / mild:** all methods cut batch variance; `ComBat_seq` typically strongest on batch but lowest kNN Jaccard.
 - **Strong:** shift / Replicate ComBat keep or raise biology variance; `ComBat_seq` often drops it (e.g. 0.721 → 0.666).
 - **Confounded:** PVCA remains high (~0.69) for everyone; C/D RMSE still improves.
 
@@ -248,22 +248,22 @@ All methods work on the log scale internally (log1p-CPM if counts) and return
 data in the input scale. Optional `ref_batch` leaves one batch unchanged.
 
 
-| Method             | Function                   | Description                                                        |
-| ------------------ | -------------------------- | ------------------------------------------------------------------ |
-| `"shift"`          | `correct_shift()`          | Location offsets from anchors (`center = "mean"` / `"median"`)     |
-| `"replicate_combat"`  | `correct_replicate_combat()`  | **Replicate ComBat**: paired γ + gene-wise EB; `mean_only = TRUE` default |
-| *(external)*       | `sva::ComBat_seq()`        | Original ComBat-seq for counts; pass `group` to protect biology    |
+| Method               | Function                      | Description                                                      |
+| -------------------- | ----------------------------- | ---------------------------------------------------------------- |
+| `"shift"`            | `correct_shift()`             | Location offsets from anchors (`center = "mean"` / `"median"`)   |
+| `"replicate_combat"` | `correct_replicate_combat()`  | Replicate ComBat (gene-wise EB; `mean_only = TRUE` by default)   |
+| *(external)*         | `sva::ComBat_seq()`           | ComBat-seq for counts; pass `group` to protect biology           |
 
 
 
-| Situation                         | Prefer                               |
-| --------------------------------- | ------------------------------------ |
-| Default / first pass              | **shift** (`mean`)                   |
-| Noisy anchors                     | **shift** (`median`)                 |
-| Few or many replicates            | **replicate_combat**                    |
-| Want scale correction too         | **replicate_combat** (`mean_only=FALSE`) |
-| Balanced + trusted biology labels | **ComBat_seq** no need of replicates |
-| Strong imbalance / confounding    | **anchor methods**                   |
+| Situation                         | Prefer                                    |
+| --------------------------------- | ----------------------------------------- |
+| Default / first pass              | **shift** (`mean`)                        |
+| Noisy anchors                     | **shift** (`median`)                      |
+| Replicate-aware ComBat-style      | **replicate_combat**                      |
+| Also correct scale                | **replicate_combat** (`mean_only = FALSE`) |
+| Balanced + trusted biology labels | **ComBat_seq** (no replicates required)   |
+| Strong imbalance / confounding    | **anchor methods** (`shift` / `replicate_combat`) |
 
 
 

@@ -13,3 +13,6 @@
 ^vignettes/.*\.R$
 ^Meta$
 ^doc$
+^man/figures/readme/.*\.log$
+^man/figures/readme/.*\.outer\.log$
+^\.cursor$

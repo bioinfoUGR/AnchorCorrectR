@@ -13,13 +13,12 @@ Authors@R: c(
            email = "gbarturen@ugr.es",
            role = c("aut", "cre"))
   )
-Description: Performs anchor-based batch correction of gene expression
-    matrices when replicate samples are observed across technical batches.
-    Location-shift correction supports mean or median centers, with
-    Replicate ComBat (replicate-based empirical Bayes). Correction is computed
-    on the log scale and
-    returned in the same scale as the input, with utilities for assessment
-    and quality control.
+Description: Anchor-based batch correction for gene expression matrices
+    when the same biological samples (replicates) are observed across
+    technical batches. Provides location-shift correction (mean or median)
+    and Replicate ComBat with gene-wise empirical Bayes. Correction is
+    performed on the log scale and returned in the input scale, with
+    helpers for assessment and quality control.
 License: GPL-3
 Encoding: UTF-8
 Depends: R (>= 4.3.0)

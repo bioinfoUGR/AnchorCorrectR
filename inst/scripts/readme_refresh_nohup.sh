@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Full README refresh with combat_improved. Safe to run under nohup.
+# Full README refresh (shift, replicate_combat, ComBat_seq). Safe under nohup.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"

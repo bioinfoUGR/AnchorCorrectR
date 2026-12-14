@@ -24,15 +24,13 @@ anchor_correct(
 
 \item{sample_id}{factor of replicate IDs (IDs in >=2 batches act as anchors)}
 
-\item{method}{correction method: "shift" or "replicate_combat"}
+\item{method}{correction method: \code{"shift"} or \code{"replicate_combat"}}
 
-\item{input_type}{"auto","counts","log"}
+\item{input_type}{\code{"auto"}, \code{"counts"}, or \code{"log"}}
 
-\item{ref_batch}{Optional single batch label to treat as the uncorrected reference.
-When set, offsets are recentered so the reference batch has zero shift.
-The reference batch will remain unchanged after correction.
-Supported for "shift" and "replicate_combat".
-WARNING: If ref_batch has no anchor samples, corrections may be poorly estimated.}
+\item{ref_batch}{Optional batch label left uncorrected; other batches are
+adjusted relative to it. Supported for both methods. If the reference
+batch has no anchors, corrections may be poorly estimated.}
 
 \item{clip_counts}{logical; clip negatives to zero when returning counts}
 
@@ -50,15 +48,16 @@ corrected matrix in the same format (counts or log) as the input
 \description{
 Methods:
 \itemize{
-\item "shift" (default): replicate-anchored location-shift removal (mean or median).
-\item "replicate_combat": Replicate ComBat — paired-replicate location (optional scale)
-with gene-wise empirical Bayes; location-only by default
-(\code{mean_only = TRUE}).
+\item \code{"shift"} (default): location offsets from anchors (\code{center}
+mean or median).
+\item \code{"replicate_combat"}: Replicate ComBat — location (optional scale)
+from cross-batch replicates with gene-wise empirical Bayes
+(\code{mean_only = TRUE} by default).
 }
 }
 \details{
-All methods process internally on the log scale (log1p-CPM if counts),
-returning the output in the same format as the input (counts or log).
+All methods process internally on the log scale (log1p-CPM if counts) and
+return output in the same format as the input (counts or log).
 }
 \examples{
 set.seed(123)
